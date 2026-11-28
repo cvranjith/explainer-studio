@@ -8,6 +8,9 @@ Build brief: `README.md` (authoritative; never overwrite). Remotion 4 + TypeScri
 ## Approval boundaries
 - No ElevenLabs calls, charges, publishing, pushes or cloud provisioning without explicit approval. Never read/print `.env`.
 
+- `npm run new -- <slug>` scaffold; `npm run voice -- <slug> --dry-run` plan (no key); `--fixture` placeholder audio/manifests (no provider calls); `npm run voice -- <slug>` asks "yes" before billable calls (TTY only).
+
 ## Status
-- Done: env checks, scaffold, skills, deps, theme, style preview.
-- Next: user approves `out/style-preview.png` -> component library, scripts (new/voice/render), `api-gateway` pilot.
+- Done: env, scaffold, theme, approved style preview, scripts/new-video.ts, scripts/voice.ts (dry-run, fixture, cache, manifests), api-gateway DRAFT script + scenes.json (validated).
+- Next: user reviews `videos/api-gateway/script.md`; then build components, scripts/render.ts, pilot composition; pilot voice = one scene first (`--only=hook`).
+- Pending from user: channel name, ELEVENLABS_API_KEY / VOICE_ID in .env, plan/licence check.

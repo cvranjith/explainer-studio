@@ -31,7 +31,10 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "new": "tsx scripts/new-video.ts",
+    "voice": "tsx scripts/voice.ts",
+    "render": "tsx scripts/render.ts"
   },
   "allowScripts": {
     "esbuild": false

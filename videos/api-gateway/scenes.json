@@ -1,0 +1,31 @@
+{
+  "scenes": [
+    {"id": "hook", "narration": "Every request your app makes passes through one front door. That door is the A P I gateway.",
+     "display": {"A P I": "API"},
+     "visual": {"component": "TitleCard", "description": "Title, then gateway node appears.", "cues": [{"id": "show-gateway", "phrase": "A P I gateway"}]}},
+    {"id": "request", "narration": "A client sends a G E T request to slash accounts.",
+     "display": {"G E T": "GET", "slash accounts": "/accounts"},
+     "visual": {"component": "ArchitectureDiagram", "description": "Client emits GET /accounts.", "cues": [{"id": "send", "phrase": "G E T request"}]}},
+    {"id": "route", "narration": "The gateway checks the request, then routes it to the accounts service.",
+     "visual": {"component": "ArchitectureDiagram", "description": "Reveal the route from the gateway to accounts.", "cues": [{"id": "show-accounts", "phrase": "accounts service"}]}},
+    {"id": "terminal", "narration": "From the terminal, the client sees one address, and gets account data back.",
+     "visual": {"component": "Terminal", "description": "curl exchange with 200 OK.", "cues": [{"id": "type-curl", "phrase": "one address"}, {"id": "show-response", "phrase": "account data"}]}},
+    {"id": "reroute", "narration": "Now the client asks for slash payments. Same address, but the gateway sends it to the payments service instead.",
+     "display": {"slash payments": "/payments"},
+     "visual": {"component": "ArchitectureDiagram", "description": "Replay with /payments; route switches.", "cues": [{"id": "ask-payments", "phrase": "slash payments"}, {"id": "show-payments", "phrase": "payments service"}]}},
+    {"id": "recap", "narration": "That is routing: one front door, many services behind it.",
+     "visual": {"component": "Callout", "description": "Highlight gateway.", "cues": [{"id": "focus", "phrase": "one front door"}]}},
+    {"id": "short-hook", "narration": "Your app talks to dozens of services. How does it know where to go?",
+     "visual": {"component": "TitleCard", "cues": [{"id": "question", "phrase": "How does it know"}]}},
+    {"id": "short-route", "narration": "It doesn't. It sends one request to the A P I gateway, and the gateway routes it to the accounts service.",
+     "display": {"A P I": "API"},
+     "visual": {"component": "ArchitectureDiagram", "cues": [{"id": "show-gateway", "phrase": "A P I gateway"}, {"id": "show-accounts", "phrase": "accounts service"}]}},
+    {"id": "short-takeaway", "narration": "One front door, many services. That's an A P I gateway.",
+     "display": {"A P I": "API"},
+     "visual": {"component": "Callout", "cues": [{"id": "focus", "phrase": "One front door"}]}}
+  ],
+  "cuts": {
+    "standard": ["hook", "request", "route", "terminal", "reroute", "recap"],
+    "short": ["short-hook", "short-route", "short-takeaway"]
+  }
+}
