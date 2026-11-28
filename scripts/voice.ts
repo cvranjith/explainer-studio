@@ -33,7 +33,7 @@ const spokenTokens = (s: SceneData) => s.narration.split(/\s+/).flatMap((w, pare
   return toks.map((t) => ({ t, parent }));
 });
 const spokenLocal = (s: SceneData) => spokenTokens(s).map((x) => x.t).join(" ");
-const keyFor = (s: SceneData) => (local ? cacheKey(spokenLocal(s), `local:${LOCAL.ref}`, LOCAL) : cacheKey(spokenText(s), voiceId || "UNSET"));
+const keyFor = (s: SceneData) => (local ? cacheKey(spokenLocal(s), `local:${LOCAL.engine}:${LOCAL.engine === "kokoro" ? LOCAL.voice : LOCAL.ref}`, LOCAL) : cacheKey(spokenText(s), voiceId || "UNSET"));
 const paths = (key: string) => ({ mp3: path.join(dir, `${key}.mp3`), json: path.join(dir, `${key}.json`) });
 const cached = (s: SceneData) => { const p = paths(keyFor(s)); return fs.existsSync(p.mp3) && fs.existsSync(p.json); };
 
@@ -45,7 +45,7 @@ for (const cut of cuts) for (const id of scenesFile.cuts[cut]) {
 }
 
 function plan() {
-  console.log(local ? `Voice plan for "${slug}" (LOCAL F5-TTS, ref ${LOCAL.ref}, speed ${LOCAL.speed}) - free, offline` : `Voice plan for "${slug}" (model ${SYNTH.model}, speed ${SYNTH.speed}, ${SYNTH.outputFormat})`);
+  console.log(local ? `Voice plan for "${slug}" (LOCAL ${LOCAL.engine}, ${LOCAL.engine === "kokoro" ? LOCAL.voice : LOCAL.ref}, speed ${LOCAL.speed}) - free, offline` : `Voice plan for "${slug}" (model ${SYNTH.model}, speed ${SYNTH.speed}, ${SYNTH.outputFormat})`);
   for (const cut of cuts) {
     const ids = scenesFile.cuts[cut];
     const hit = ids.filter((i) => cached(byId.get(i)!)).length;
@@ -96,10 +96,11 @@ async function synthesize(s: SceneData) {
 
 function synthLocal(miss: SceneData[]) {
   const job = {
-    voiceCloneDir: VOICE_CLONE_DIR, ref: LOCAL.ref, speed: LOCAL.speed, gapMs: LOCAL.gapMs, outDir: dir, whisperModel: LOCAL.whisperModel,
+    voiceCloneDir: VOICE_CLONE_DIR, ref: LOCAL.ref, voice: LOCAL.voice, speed: LOCAL.speed, gapMs: LOCAL.gapMs, outDir: dir, whisperModel: LOCAL.whisperModel,
     items: miss.map((s) => ({ key: keyFor(s), text: s.narration, spoken: spokenTokens(s), words: s.narration.split(/\s+/) })),
   };
-  const r = spawnSync(path.join(VOICE_CLONE_DIR, ".venv/bin/python"), [path.join(ROOT, "scripts/local_tts.py")], { input: JSON.stringify(job), stdio: ["pipe", "inherit", "inherit"], env: { ...process.env, PYTHONPYCACHEPREFIX: path.join(ROOT, ".cache/pycache"), PYTORCH_ENABLE_MPS_FALLBACK: "1" } });
+  const kokoro = LOCAL.engine === "kokoro";
+  const r = spawnSync(kokoro ? path.join(ROOT, ".cache/kvenv/bin/python") : path.join(VOICE_CLONE_DIR, ".venv/bin/python"), [path.join(ROOT, kokoro ? "scripts/kokoro_tts.py" : "scripts/local_tts.py")], { input: JSON.stringify(job), stdio: ["pipe", "inherit", "inherit"], env: { ...process.env, PYTHONPYCACHEPREFIX: path.join(ROOT, ".cache/pycache"), PYTORCH_ENABLE_MPS_FALLBACK: "1" } });
   if (r.status !== 0) throw new Error("local synthesis failed (see output above)");
   for (const s of miss) {
     const k = keyFor(s), p = paths(k);

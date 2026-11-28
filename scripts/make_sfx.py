@@ -32,9 +32,9 @@ def whoosh(name, d, f0, f1, peak_at=0.45, peak=0.8):
     save(name, bandnoise(d, f0, f1) * env, peak)
 
 
-whoosh("whoosh", 0.7, 250, 3800)
-whoosh("whoosh_soft", 1.0, 180, 1800, 0.5, 0.6)
-whoosh("whoosh_down", 0.8, 3000, 220, 0.4, 0.7)
+whoosh("whoosh", 0.8, 200, 1600, 0.5, 0.32)
+whoosh("whoosh_soft", 1.0, 160, 1000, 0.5, 0.25)
+whoosh("whoosh_down", 0.8, 1500, 200, 0.4, 0.28)
 
 # pop: quick pitch-dropping sine + tiny click
 t = t_(0.14); f = 520 * np.exp(-t * 18) + 150
@@ -70,4 +70,15 @@ t = t_(0.04); save("tick", np.sin(2 * np.pi * 1800 * t) * np.exp(-t * 130) + 0.3
 # swell: gentle riser into a hit
 d = 1.6; t = t_(d); sw = bandnoise(d, 200, 2500) * (t / d) ** 2.2; hit = np.sin(2 * np.pi * 70 * t) * np.exp(-np.clip(t - 1.45, 0, None) * 18) * (t > 1.45)
 save("swell", sw / (np.max(np.abs(sw)) + 1e-9) * 0.8 + hit * 0.6, 0.75)
+
+# bubble: water-bubble blip (pitch rises as it forms), three sizes for variety
+for i, f0 in enumerate([420, 560, 760], 1):
+    t = t_(0.16); f = f0 * (1 + 2.2 * t) ; x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 24) * np.minimum(t / 0.006, 1)
+    save(f"bubble{i}", x + 0.15 * np.sin(2 * np.pi * np.cumsum(f * 2) / SR) * np.exp(-t * 40), 0.6)
+
+# key1..3: mechanical keyboard clicks (short noise burst + low thump), slightly different each
+for i, (fc, th) in enumerate([(3200, 180), (2600, 150), (3800, 210)], 1):
+    t = t_(0.05); n = rng.standard_normal(len(t)) * np.exp(-t * 170)
+    x = np.sin(2 * np.pi * fc * t) * np.exp(-t * 220) * 0.5 + n * 0.5 + np.sin(2 * np.pi * th * t) * np.exp(-t * 90) * 0.7
+    save(f"key{i}", x, 0.5)
 print(sorted(p.name for p in out.glob("*.wav")))

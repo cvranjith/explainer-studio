@@ -23,8 +23,9 @@ export const SYNTH = {
 };
 
 export const LOCAL = {
-  engine: "f5-tts", model: "F5TTS_v1_Base", ref: process.env.LOCAL_VOICE_REF ?? "natural_explorer",
-  speed: 0.95, gapMs: 350, loudnorm: "I=-16", whisperModel: "small.en", pron: 1,
+  engine: process.env.LOCAL_ENGINE ?? "kokoro", model: "Kokoro-82M", voice: process.env.LOCAL_VOICE ?? "af_heart",
+  ref: process.env.LOCAL_VOICE_REF ?? "natural_explorer", // F5-TTS voice clone (LOCAL_ENGINE=f5-tts)
+  speed: process.env.LOCAL_ENGINE === "f5-tts" ? 0.95 : 0.97, gapMs: 350, loudnorm: "I=-16", whisperModel: "small.en", pron: 1,
 };
 
 export function loadScenes(slug: string): ScenesFile {

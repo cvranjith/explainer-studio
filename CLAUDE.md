@@ -15,7 +15,8 @@ Build brief: `README.md` (authoritative; never overwrite). Remotion 4 + TypeScri
 - Episode content (videos/<slug>/, src/videos/<slug>/, public/audio, out/) stays local; gitignored. Never push it.
 
 ## Free local narration + SFX
-- `npm run voice -- <slug> --local [--only=id]` uses the sibling `../voice-clone` F5-TTS engine (user's own voice refs, `LOCAL_VOICE_REF`, default natural_explorer) + local Whisper for word timings. Free, offline, no consent needed. Spoken forms per episode: `pronounce` map in scenes.json. Output: `public/audio/<slug>/local/` (ignored). Python pyc cache is redirected to `.cache/pycache` (first import is very slow in the sandbox; run once in a normal terminal if stuck).
+- Default local engine is Kokoro-82M (voice `af_heart`, `LOCAL_VOICE=`; venv `.cache/kvenv`, `pip install kokoro soundfile`; whole scene spoken as one passage for natural pacing). `LOCAL_ENGINE=f5-tts` switches to the voice clone below.
+- `npm run voice -- <slug> --local [--only=id]` (F5 path) uses the sibling `../voice-clone` F5-TTS engine (user's own voice refs, `LOCAL_VOICE_REF`, default natural_explorer) + local Whisper for word timings. Free, offline, no consent needed. Spoken forms per episode: `pronounce` map in scenes.json. Output: `public/audio/<slug>/local/` (ignored). Python pyc cache is redirected to `.cache/pycache` (first import is very slow in the sandbox; run once in a normal terminal if stuck).
 - SFX are original and generated: `<voice-clone>/.venv/bin/python scripts/make_sfx.py` -> `public/sfx/*.wav` (whoosh, pop, cling, dip, chime...). Cue tables per episode live in `src/videos/<slug>/sfx.ts`; `src/components/Sfx.tsx` plays them.
 
 ## Episodes (local only)
