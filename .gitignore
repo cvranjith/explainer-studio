@@ -13,3 +13,4 @@ public/audio/
 # Episode content stays local; only the studio is versioned
 videos/*/
 src/videos/*/
+projects/
