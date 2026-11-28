@@ -9,3 +9,7 @@ out
 !.env.example
 public/audio/
 .cache/
+
+# Episode content stays local; only the studio is versioned
+videos/*/
+src/videos/*/

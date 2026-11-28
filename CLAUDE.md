@@ -10,6 +10,10 @@ Build brief: `README.md` (authoritative; never overwrite). Remotion 4 + TypeScri
 
 - `npm run new -- <slug>` scaffold; `npm run voice -- <slug> --dry-run` plan (no key); `--fixture` placeholder audio/manifests (no provider calls); `npm run voice -- <slug>` asks "yes" before billable calls (TTY only).
 
+## Git policy
+- Studio changes (brand/, src/components, src/layouts, scripts/, src/lib, CLAUDE.md, config): commit and push to origin/main without asking.
+- Episode content (videos/<slug>/, src/videos/<slug>/, public/audio, out/) stays local; gitignored. Never push it.
+
 ## Status
 - Done: env, scaffold, theme, approved style preview, scripts/new-video.ts, scripts/voice.ts (dry-run, fixture, cache, manifests), api-gateway DRAFT script + scenes.json (validated).
 - Next: user reviews `videos/api-gateway/script.md`; then build components, scripts/render.ts, pilot composition; pilot voice = one scene first (`--only=hook`).
