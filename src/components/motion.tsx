@@ -11,7 +11,7 @@ export const prog = (f: number, start: number, dur = 15) =>
   interpolate(f, [start, start + dur], [0, 1], { ...clamp, easing: ease });
 export const linear = (f: number, a: number, b: number) => interpolate(f, [a, b], [0, 1], clamp);
 
-export type Palette = Record<"bg" | "panel" | "line" | "ink" | "muted" | "cyan" | "green" | "purple" | "red" | "gold", string>;
+export type Palette = Record<"bg" | "panel" | "line" | "ink" | "muted" | "cyan" | "green" | "purple" | "red" | "gold", string> & { extra?: string[] };
 
 /** Camera: looks at world point (x,y) at scale s; keyframes interpolate with easing. */
 export const Camera: React.FC<{ keys: { f: number; x: number; y: number; s: number }[]; children: React.ReactNode }> = ({ keys, children }) => {
@@ -29,17 +29,24 @@ export const Camera: React.FC<{ keys: { f: number; x: number; y: number; s: numb
 /** Deterministic drifting particles + faint grid, behind the story. */
 export const Backdrop: React.FC<{ p: Palette; seed?: string }> = ({ p, seed = "bg" }) => {
   const f = useCurrentFrame();
-  const dots = Array.from({ length: 70 }, (_, i) => {
+  const cols = [p.cyan, p.green, p.purple, p.gold, p.red, ...(p.extra ?? [])];
+  const dots = Array.from({ length: 90 }, (_, i) => {
     const depth = 0.3 + random(`${seed}d${i}`) * 0.7;
-    const x = (random(`${seed}x${i}`) * 2100 - f * 0.12 * depth + 2100) % 2100 - 90;
-    const y = random(`${seed}y${i}`) * 1080 + Math.sin((f + i * 17) / 90) * 10 * depth;
-    return <circle key={i} cx={x} cy={y} r={1 + depth * 2} fill={i % 3 ? p.cyan : p.purple} opacity={0.08 + depth * 0.2} />;
+    const x = (random(`${seed}x${i}`) * 2100 - f * 0.14 * depth + 2100) % 2100 - 90;
+    const y = random(`${seed}y${i}`) * 1080 + Math.sin((f + i * 17) / 90) * 12 * depth;
+    const c = cols[i % cols.length];
+    return <circle key={i} cx={x} cy={y} r={1.4 + depth * 3} fill={c} opacity={0.18 + depth * 0.4} style={{ filter: `drop-shadow(0 0 ${3 + depth * 5}px ${c})` }} />;
   });
+  const blobs = [[0.2, 0.3, p.purple], [0.8, 0.25, p.cyan], [0.55, 0.85, p.red], [0.1, 0.85, p.green]].map(([bx, by, c], i) => (
+    <div key={i} style={{ position: "absolute", left: (bx as number) * 1920 - 450 + Math.sin(f / 140 + i * 2) * 40, top: (by as number) * 1080 - 300 + Math.cos(f / 160 + i) * 30, width: 900, height: 600, borderRadius: "50%",
+      background: `radial-gradient(closest-side, ${c}1f, transparent)`, filter: "blur(10px)" }} />
+  ));
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(1200px 700px at 50% 40%, #0e1c33 0%, ${p.bg} 70%)` }}>
-      <svg width={1920} height={1080}>
-        {Array.from({ length: 20 }, (_, i) => <line key={i} x1={i * 100} y1={0} x2={i * 100} y2={1080} stroke={p.line} strokeOpacity={0.12} />)}
-        {Array.from({ length: 11 }, (_, i) => <line key={i} x1={0} y1={i * 100} x2={1920} y2={i * 100} stroke={p.line} strokeOpacity={0.12} />)}
+    <AbsoluteFill style={{ background: `radial-gradient(1200px 700px at 50% 40%, #0f1e38 0%, ${p.bg} 70%)` }}>
+      {blobs}
+      <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0 }}>
+        {Array.from({ length: 20 }, (_, i) => <line key={i} x1={i * 100} y1={0} x2={i * 100} y2={1080} stroke={p.line} strokeOpacity={0.1} />)}
+        {Array.from({ length: 11 }, (_, i) => <line key={i} x1={0} y1={i * 100} x2={1920} y2={i * 100} stroke={p.line} strokeOpacity={0.1} />)}
         {dots}
       </svg>
     </AbsoluteFill>
@@ -101,11 +108,11 @@ export const Panel: React.FC<{
   return (
     <div style={{
       position: "absolute", left: x, top: y + (1 - e) * 18, width: w, height: h, boxSizing: "border-box", opacity: e * opacity,
-      background: `linear-gradient(180deg, ${p.panel}, #0c1829)`, borderRadius: 18, padding: "20px 26px 20px 34px",
+      background: `linear-gradient(155deg, ${color}30 0%, ${p.panel} 52%, #0c1829 100%)`, borderRadius: 18, padding: "20px 26px 20px 34px",
       border: `2px ${dashed ? "dashed" : "solid"} ${color}`, color: p.ink,
-      boxShadow: `0 0 ${10 + glowAmt * 40}px ${color}${Math.round(30 + glowAmt * 100).toString(16).padStart(2, "0")}`,
+      boxShadow: `0 0 ${18 + glowAmt * 44}px ${color}${Math.round(55 + glowAmt * 120).toString(16).padStart(2, "0")}, inset 0 0 30px ${color}14`,
     }}>
-      <div style={{ position: "absolute", left: 14, top: 20, bottom: 20, width: 4, borderRadius: 2, background: color }} />
+      <div style={{ position: "absolute", left: 14, top: 20, bottom: 20, width: 5, borderRadius: 3, background: color, boxShadow: `0 0 12px ${color}` }} />
       {title && <div style={{ fontSize: titleSize, fontWeight: 700, color, lineHeight: 1.15 }}>{title}</div>}
       {lines.map((l, i) => <div key={i} style={{ fontSize: lineSize, color: p.muted, marginTop: i ? 4 : 10, lineHeight: 1.25 }}>{l}</div>)}
       {children}
