@@ -9,7 +9,7 @@ export type SceneData = {
   display?: Record<string, string>;
   visual: { component: string; description?: string; cues?: Cue[] };
 };
-export type ScenesFile = { scenes: SceneData[]; cuts: Record<CutName, string[]> };
+export type ScenesFile = { scenes: SceneData[]; cuts: Record<CutName, string[]>; pronounce?: Record<string, string> };
 
 export type Word = { text: string; start: number; end: number };
 export type Alignment = { characters: string[]; starts: number[]; ends: number[] };

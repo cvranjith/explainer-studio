@@ -2,27 +2,38 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { FPS, type Alignment, type CutName, type Manifest, type ManifestScene, type SceneData } from "../src/lib/types";
-import { SYNTH, audioDir, cacheKey, cueSeconds, ffprobeDuration, groupWords, loadScenes, spokenText, validate } from "./lib/common";
+import { LOCAL, SYNTH, audioDir, cacheKey, cueSeconds, ROOT, ffprobeDuration, groupWords, loadScenes, spokenText, validate } from "./lib/common";
 
 const args = process.argv.slice(2);
 const slug = args.find((a) => !a.startsWith("--"));
 const flag = (f: string) => args.includes(`--${f}`);
+const local = flag("local");
 const only = args.find((a) => a.startsWith("--only="))?.slice(7)?.split(",");
 if (!slug) { console.error("Usage: npm run voice -- <slug> [--dry-run] [--fixture] [--only=scene-id,...]"); process.exit(1); }
 
+const VOICE_CLONE_DIR = process.env.VOICE_CLONE_DIR ?? path.resolve(ROOT, "../voice-clone");
 const BUMPER_FRAMES = 75;
 const TAIL_FRAMES = 12;
-const dir = audioDir(slug);
+const dir = local ? path.join(audioDir(slug), "local") : audioDir(slug);
 const fixtureDir = path.join(dir, "fixture");
 const scenesFile = loadScenes(slug);
 const errs = validate(scenesFile);
 if (errs.length) { console.error("Validation failed:\n- " + errs.join("\n- ")); process.exit(1); }
 const byId = new Map(scenesFile.scenes.map((s) => [s.id, s]));
 const voiceId = process.env.ELEVENLABS_VOICE_ID ?? "";
-const keyFor = (s: SceneData) => cacheKey(spokenText(s), voiceId || "UNSET");
+const pronounce = scenesFile.pronounce ?? {};
+const spokenTokens = (s: SceneData) => s.narration.split(/\s+/).flatMap((w, parent) => {
+  const m = w.match(/^([^\w]*)(.*?)([^\w]*)$/)!;
+  const rep = pronounce[m[2]];
+  const toks = rep ? rep.split(/\s+/) : [m[2]];
+  toks[0] = m[1] + toks[0]; toks[toks.length - 1] += m[3];
+  return toks.map((t) => ({ t, parent }));
+});
+const spokenLocal = (s: SceneData) => spokenTokens(s).map((x) => x.t).join(" ");
+const keyFor = (s: SceneData) => (local ? cacheKey(spokenLocal(s), `local:${LOCAL.ref}`, LOCAL) : cacheKey(spokenText(s), voiceId || "UNSET"));
 const paths = (key: string) => ({ mp3: path.join(dir, `${key}.mp3`), json: path.join(dir, `${key}.json`) });
 const cached = (s: SceneData) => { const p = paths(keyFor(s)); return fs.existsSync(p.mp3) && fs.existsSync(p.json); };
 
@@ -34,7 +45,7 @@ for (const cut of cuts) for (const id of scenesFile.cuts[cut]) {
 }
 
 function plan() {
-  console.log(`Voice plan for "${slug}" (model ${SYNTH.model}, speed ${SYNTH.speed}, ${SYNTH.outputFormat})`);
+  console.log(local ? `Voice plan for "${slug}" (LOCAL F5-TTS, ref ${LOCAL.ref}, speed ${LOCAL.speed}) - free, offline` : `Voice plan for "${slug}" (model ${SYNTH.model}, speed ${SYNTH.speed}, ${SYNTH.outputFormat})`);
   for (const cut of cuts) {
     const ids = scenesFile.cuts[cut];
     const hit = ids.filter((i) => cached(byId.get(i)!)).length;
@@ -43,7 +54,8 @@ function plan() {
   const miss = [...unique.values()].filter((s) => !cached(s));
   const chars = miss.reduce((n, s) => n + spokenText(s).length, 0);
   for (const s of miss) console.log(`    miss: ${s.id} (${spokenText(s).length} chars)`);
-  console.log(`  Unique cache misses: ${miss.length}; billable characters: ${chars}`);
+  console.log(`  Unique cache misses: ${miss.length}; ${local ? "characters to synthesize locally" : "billable characters"}: ${chars}`);
+  if (local) return miss;
   console.log(`  Estimated credits: UNKNOWN. Conversion depends on model and plan; confirm at https://elevenlabs.io/pricing.`);
   console.log(`  Also confirm your plan permits YouTube use (incl. monetisation) before production.`);
   return miss;
@@ -82,6 +94,22 @@ async function synthesize(s: SceneData) {
   fs.rmSync(raw, { force: true });
 }
 
+function synthLocal(miss: SceneData[]) {
+  const job = {
+    voiceCloneDir: VOICE_CLONE_DIR, ref: LOCAL.ref, speed: LOCAL.speed, gapMs: LOCAL.gapMs, outDir: dir, whisperModel: LOCAL.whisperModel,
+    items: miss.map((s) => ({ key: keyFor(s), text: s.narration, spoken: spokenTokens(s), words: s.narration.split(/\s+/) })),
+  };
+  const r = spawnSync(path.join(VOICE_CLONE_DIR, ".venv/bin/python"), [path.join(ROOT, "scripts/local_tts.py")], { input: JSON.stringify(job), stdio: ["pipe", "inherit", "inherit"], env: { ...process.env, PYTHONPYCACHEPREFIX: path.join(ROOT, ".cache/pycache"), PYTORCH_ENABLE_MPS_FALLBACK: "1" } });
+  if (r.status !== 0) throw new Error("local synthesis failed (see output above)");
+  for (const s of miss) {
+    const k = keyFor(s), p = paths(k);
+    const al = JSON.parse(fs.readFileSync(path.join(dir, `${k}.align.json`), "utf8"));
+    groupWords(al.characters.length ? { characters: al.characters, starts: al.starts, ends: al.ends } : al);
+    writeAtomic(p.json, JSON.stringify({ text: s.narration, settings: LOCAL, alignment: al }, null, 1));
+    fs.rmSync(path.join(dir, `${k}.align.json`), { force: true });
+  }
+}
+
 function makeFixture(s: SceneData) {
   fs.mkdirSync(fixtureDir, { recursive: true });
   const text = spokenText(s);
@@ -116,7 +144,7 @@ function buildManifests(fixture: boolean) {
         cues[c.id] = Math.min(dur - 1, Math.max(0, Math.round(cueSeconds(s.narration, c.phrase, c.occurrence ?? 1, meta.alignment) * FPS)));
       scenes.push({
         id, startFrame: frame, durationInFrames: dur,
-        audio: path.relative(path.join(dir, ".."), mp3).replace(/^/, "audio/"),
+        audio: path.relative(path.join(ROOT, "public"), mp3),
         words: groupWords(meta.alignment, s.display), cues,
       });
       frame += dur;
@@ -137,6 +165,11 @@ async function main() {
   }
   const miss = plan();
   if (flag("dry-run")) return;
+  if (local) {
+    if (miss.length) synthLocal(miss); else console.log("All cached; nothing to synthesize.");
+    buildManifests(false);
+    return;
+  }
   if (miss.length) {
     if (!process.env.ELEVENLABS_API_KEY || !voiceId) { console.error("Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env first."); process.exit(1); }
     if (!process.stdin.isTTY) { console.error(`No interactive terminal; nothing sent. Run locally:\n  npm run voice -- ${slug}${only ? ` --only=${only.join(",")}` : ""}`); process.exit(2); }

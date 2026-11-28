@@ -151,12 +151,14 @@ export const Typewriter: React.FC<{ text: string; start: number; framesPerChar?:
 };
 
 /** Phrase-group captions with the current word highlighted. Word timing is proportional until real audio is measured. */
-export const Captions: React.FC<{ text: string; duration: number; p: Palette; lead?: number; tail?: number; bottom?: number }> = ({ text, duration, p, lead = 18, tail = 24, bottom = 62 }) => {
+export const Captions: React.FC<{ text: string; duration: number; p: Palette; lead?: number; tail?: number; bottom?: number; words?: { text: string; start: number; end: number }[]; fps?: number }> = ({ text, duration, p, lead = 18, tail = 24, bottom = 62, words: real, fps = 30 }) => {
   const f = useCurrentFrame();
   const words = text.split(/\s+/);
   const total = words.reduce((n, w) => n + w.length + 2, 0);
   let acc = 0;
-  const timed = words.map((w) => { const s = lead + ((duration - lead - tail) * acc) / total; acc += w.length + 2; return { w, s, e: lead + ((duration - lead - tail) * acc) / total }; });
+  const timed = real?.length
+    ? real.map((w) => ({ w: w.text, s: lead + w.start * fps, e: lead + w.end * fps }))
+    : words.map((w) => { const s = lead + ((duration - lead - tail) * acc) / total; acc += w.length + 2; return { w, s, e: lead + ((duration - lead - tail) * acc) / total }; });
   const groups: typeof timed[] = [];
   let cur: typeof timed = [];
   for (const t of timed) { cur.push(t); if (cur.length >= 8 || /[.?!:]$/.test(t.w) || (cur.length >= 5 && /[,;—]$/.test(t.w))) { groups.push(cur); cur = []; } }

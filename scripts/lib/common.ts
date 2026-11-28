@@ -22,6 +22,11 @@ export const SYNTH = {
   dictionaries: [] as string[],
 };
 
+export const LOCAL = {
+  engine: "f5-tts", model: "F5TTS_v1_Base", ref: process.env.LOCAL_VOICE_REF ?? "natural_explorer",
+  speed: 0.95, gapMs: 350, loudnorm: "I=-16", whisperModel: "small.en", pron: 1,
+};
+
 export function loadScenes(slug: string): ScenesFile {
   const p = path.join(videoDir(slug), "scenes.json");
   if (!fs.existsSync(p)) throw new Error(`Missing ${p}`);
@@ -62,8 +67,8 @@ export function validate(f: ScenesFile): string[] {
 
 export const spokenText = (s: SceneData) => s.narration;
 
-export function cacheKey(text: string, voiceId: string): string {
-  const payload = JSON.stringify({ text, voiceId, ...SYNTH });
+export function cacheKey(text: string, voiceId: string, settings: object = SYNTH): string {
+  const payload = JSON.stringify({ text, voiceId, ...settings });
   return createHash("sha256").update(payload).digest("hex").slice(0, 24);
 }
 

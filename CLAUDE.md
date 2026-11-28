@@ -14,6 +14,10 @@ Build brief: `README.md` (authoritative; never overwrite). Remotion 4 + TypeScri
 - Studio changes (brand/, src/components, src/layouts, scripts/, src/lib, CLAUDE.md, config): commit and push to origin/main without asking.
 - Episode content (videos/<slug>/, src/videos/<slug>/, public/audio, out/) stays local; gitignored. Never push it.
 
+## Free local narration + SFX
+- `npm run voice -- <slug> --local [--only=id]` uses the sibling `../voice-clone` F5-TTS engine (user's own voice refs, `LOCAL_VOICE_REF`, default natural_explorer) + local Whisper for word timings. Free, offline, no consent needed. Spoken forms per episode: `pronounce` map in scenes.json. Output: `public/audio/<slug>/local/` (ignored). Python pyc cache is redirected to `.cache/pycache` (first import is very slow in the sandbox; run once in a normal terminal if stuck).
+- SFX are original and generated: `<voice-clone>/.venv/bin/python scripts/make_sfx.py` -> `public/sfx/*.wav` (whoosh, pop, cling, dip, chime...). Cue tables per episode live in `src/videos/<slug>/sfx.ts`; `src/components/Sfx.tsx` plays them.
+
 ## Episodes (local only)
 - Episode code: `src/videos/<slug>/composition.tsx` exporting `Episode`; auto-discovered by `src/Root.tsx` (no Root edits per episode). Episode assets: `public/episodes/<slug>/`. Client handoff packs live in `projects/` (confidential, ignored).
 - Reusable motion primitives: `src/components/motion.tsx` (Camera, PathLine, Packet, Panel, Captions...).
