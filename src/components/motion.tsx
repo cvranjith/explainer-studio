@@ -173,3 +173,11 @@ export const Captions: React.FC<{ text: string; duration: number; p: Palette; le
     </div>
   );
 };
+
+/** Generic "AI" sparkle mark (a large and a small four-point star) - deliberately not any vendor's logo. */
+export const AiIcon: React.FC<{ size?: number; color: string; spin?: number }> = ({ size = 44, color, spin = 0 }) => (
+  <svg viewBox="-50 -50 100 100" width={size} height={size} style={{ filter: `drop-shadow(0 0 6px ${color})` }}>
+    <path transform={`rotate(${spin})`} d="M0,-40 C4,-12 12,-4 40,0 C12,4 4,12 0,40 C-4,12 -12,4 -40,0 C-12,-4 -4,-12 0,-40 Z" fill={color} />
+    <path transform="translate(30,-30) scale(0.32)" d="M0,-40 C4,-12 12,-4 40,0 C12,4 4,12 0,40 C-4,12 -12,4 -40,0 C-12,-4 -4,-12 0,-40 Z" fill={color} opacity={0.85} />
+  </svg>
+);
